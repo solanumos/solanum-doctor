@@ -46,6 +46,14 @@ pub struct Finding {
     pub offer: Option<Offer>,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub pass: usize,
+    pub warn: usize,
+    pub fail: usize,
+    pub skip: usize,
+}
+
 pub fn word(status: Status) -> &'static str {
     let found = STATUSES.iter().find(|(_, each)| *each == status);
     found.map_or("skip", |(word, _)| word)
@@ -160,5 +168,31 @@ impl Finding {
 
     pub fn wrong(&self) -> bool {
         matches!(self.status, Status::Warn | Status::Fail)
+    }
+}
+
+impl Counts {
+    pub fn of<'a>(findings: impl IntoIterator<Item = &'a Finding>) -> Counts {
+        let mut counts = Counts::default();
+        for finding in findings {
+            match finding.status {
+                Status::Pass => counts.pass += 1,
+                Status::Warn => counts.warn += 1,
+                Status::Fail => counts.fail += 1,
+                _ => counts.skip += 1,
+            }
+        }
+        counts
+    }
+
+    pub fn words(&self) -> String {
+        let all = [
+            (self.fail, t("%d failed", &[&self.fail])),
+            (self.warn, t("%d to look at", &[&self.warn])),
+            (self.pass, t("%d passed", &[&self.pass])),
+            (self.skip, t("%d not checked", &[&self.skip])),
+        ];
+        let some = all.into_iter().filter(|(count, _)| *count > 0);
+        some.map(|(_, words)| words).collect::<Vec<_>>().join(", ")
     }
 }
