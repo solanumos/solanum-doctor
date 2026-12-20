@@ -210,10 +210,21 @@ pub fn look(
     found
 }
 
+fn word(id: &str) -> &str {
+    id.split('.').next().unwrap_or_default()
+}
+
 pub fn again(visit: &Arc<Visit>, ids: &[&str]) -> Vec<Finding> {
-    let of = |id: &&str| id.split('.').next().unwrap_or_default().to_string();
-    let words: Vec<String> = ids.iter().map(of).collect();
     let mut jobs = jobs(visit);
-    jobs.retain(|job| words.iter().any(|word| word == job.word()));
+    jobs.retain(|job| ids.iter().any(|id| word(id) == job.word()));
     run(visit, jobs, &mut |_, _| {})
+}
+
+pub fn refreshed(visit: &Arc<Visit>, mut found: Vec<Finding>, ids: &[&str]) -> Vec<Finding> {
+    let old = |finding: &Finding| ids.iter().any(|id| word(id) == word(&finding.id));
+    let at = found.iter().position(old).unwrap_or(found.len());
+    found.retain(|finding| !old(finding));
+    found.splice(at..at, again(visit, ids));
+    found.sort_by_key(|finding| finding.group);
+    found
 }
