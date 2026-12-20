@@ -1,4 +1,5 @@
 mod read;
+mod reinstall;
 mod restart;
 mod space;
 mod timers;
@@ -12,6 +13,7 @@ use solanum_common::words::{self, t};
 
 const READING: Duration = Duration::from_secs(10 * 60);
 const UNIT: &str = r"[A-Za-z0-9:_.\\@-]{1,200}\.(service|socket|timer|path|mount|automount|swap)";
+const PACKAGE: &str = "solanum(-[a-z0-9]+)*";
 const MOST: usize = 20;
 
 fn main() -> ExitCode {
@@ -41,6 +43,9 @@ fn main() -> ExitCode {
         .verb("space", "", space::free)
         .action("fix")
         .verb("timers", "", timers::start)
+        .action("fix")
+        .verb("reinstall", PACKAGE, reinstall::reinstall)
+        .takes(1..=MOST)
         .action("fix")
         .serve()
 }
