@@ -197,6 +197,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "Could not get crate checksum"
 
 [[package]]
+name = "doctor-helper"
+version = "0.1.0"
+dependencies = [
+ "doctor-model",
+ "serde_json",
+ "solanum-common",
+]
+
+[[package]]
 name = "doctor-model"
 version = "0.1.0"
 dependencies = [
