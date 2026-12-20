@@ -2,6 +2,7 @@ pub mod crashes;
 pub mod disks;
 pub mod drives;
 pub mod finding;
+pub mod kernel;
 pub mod key;
 pub mod login;
 pub mod mounts;
