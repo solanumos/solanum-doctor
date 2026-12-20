@@ -1,4 +1,5 @@
 mod read;
+mod restart;
 mod work;
 
 use std::process::ExitCode;
@@ -8,6 +9,8 @@ use solanum_common::privilege::Helper;
 use solanum_common::words::{self, t};
 
 const READING: Duration = Duration::from_secs(10 * 60);
+const UNIT: &str = r"[A-Za-z0-9:_.\\@-]{1,200}\.(service|socket|timer|path|mount|automount|swap)";
+const MOST: usize = 20;
 
 fn main() -> ExitCode {
     words::start("solanum-doctor");
@@ -25,6 +28,13 @@ fn main() -> ExitCode {
                 "Reading the drives' health, the disk's key slots and the kernel's log needs an administrator",
                 &[],
             ),
+        )
+        .verb("restart", UNIT, restart::restart)
+        .takes(1..=MOST)
+        .action("fix")
+        .describe(
+            &t("Mend what the check found", &[]),
+            &t("Mending what the check found needs an administrator", &[]),
         )
         .serve()
 }
