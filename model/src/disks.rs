@@ -51,18 +51,18 @@ pub fn read() -> Vec<Disk> {
     places.filter_map(measured).collect()
 }
 
-fn size(bytes: u64) -> String {
-    match bytes {
-        0..GIGABYTE => format!("{} MB", bytes / MEGABYTE),
-        _ => format!("{} GB", bytes / GIGABYTE),
-    }
-}
-
 impl Disk {
+    pub fn room(&self) -> String {
+        match self.free {
+            0..GIGABYTE => format!("{} MB", self.free / MEGABYTE),
+            _ => format!("{} GB", self.free / GIGABYTE),
+        }
+    }
+
     pub fn words(&self) -> String {
         t(
             "%s is %d%% full, with %s free",
-            &[&self.place, &self.percent, &size(self.free)],
+            &[&self.place, &self.percent, &self.room()],
         )
     }
 
