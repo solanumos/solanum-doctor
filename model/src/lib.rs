@@ -1,3 +1,4 @@
+pub mod battery;
 pub mod crashes;
 pub mod disks;
 pub mod drives;
