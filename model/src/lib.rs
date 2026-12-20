@@ -1,5 +1,6 @@
 pub mod battery;
 pub mod brought;
+pub mod checks;
 pub mod crashes;
 pub mod disks;
 pub mod drives;

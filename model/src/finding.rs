@@ -10,7 +10,7 @@ const STATUSES: [(&str, Status); 4] = [
     ("skip", Status::NotRun),
 ];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Group {
     Desktop,
     Storage,
