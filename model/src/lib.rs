@@ -2,6 +2,7 @@ pub mod battery;
 pub mod crashes;
 pub mod disks;
 pub mod drives;
+pub mod files;
 pub mod finding;
 pub mod heat;
 pub mod kernel;
