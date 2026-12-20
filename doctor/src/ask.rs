@@ -10,7 +10,7 @@ use solanum_common::privilege::{self, DISMISSED, NOT_ALLOWED, Root};
 use solanum_common::words::t;
 
 const FRESH: Duration = Duration::from_secs(5 * 60);
-const RECENT: Duration = Duration::from_secs(60 * 60);
+pub const RECENT: Duration = Duration::from_secs(60 * 60);
 
 pub fn root(parts: &[&str]) -> Root {
     privilege::root("doctor").verb("read", parts)

@@ -1,18 +1,21 @@
 mod act;
 mod ask;
 mod guided;
+mod page;
 mod show;
 
 use std::env;
+use std::io;
 use std::process::ExitCode;
 
 use doctor_model::finding::Group;
-use solanum_common::log;
 use solanum_common::words::{self, t};
+use solanum_common::{log, run, tui};
 
 use crate::act::Teller;
 
-const USAGE: &str = "usage: solanum-doctor check [--only GROUP] [--json|--events]
+const USAGE: &str = "usage: solanum-doctor [--tui]
+       solanum-doctor check [--only GROUP] [--json|--events]
                               look at the computer, or at one GROUP of it: desktop,
                               storage, network, hardware or packages; with --events
                               it asks about each fix
@@ -63,6 +66,23 @@ fn check(mut words: Vec<&str>) -> ExitCode {
     }
 }
 
+fn none() -> ExitCode {
+    if env::var_os("WAYLAND_DISPLAY").is_some() {
+        match run::detach("solanum-settings", &["open", "check"]) {
+            Ok(()) => return ExitCode::SUCCESS,
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                eprintln!("solanum-doctor: {error}");
+                return ExitCode::FAILURE;
+            }
+            Err(_) => {}
+        }
+    }
+    match tui::usable() {
+        true => page::show(),
+        false => usage(),
+    }
+}
+
 fn fits(ids: &[&str]) -> bool {
     !ids.is_empty() && ids.iter().all(|id| !id.starts_with('-'))
 }
@@ -73,6 +93,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words[..] {
+        [] => none(),
+        ["--tui"] => page::show(),
         ["-h" | "--help"] => {
             println!("{}", t(USAGE, &[]));
             ExitCode::SUCCESS
