@@ -1,5 +1,6 @@
 mod act;
 mod ask;
+mod guided;
 mod show;
 
 use std::env;
@@ -11,9 +12,10 @@ use solanum_common::words::{self, t};
 
 use crate::act::Teller;
 
-const USAGE: &str = "usage: solanum-doctor check [--only GROUP] [--json]
+const USAGE: &str = "usage: solanum-doctor check [--only GROUP] [--json|--events]
                               look at the computer, or at one GROUP of it: desktop,
-                              storage, network, hardware or packages
+                              storage, network, hardware or packages; with --events
+                              it asks about each fix
        solanum-doctor fix ID... [--events]
                               do what the check offers for what it found
        solanum-doctor list [--json]
@@ -56,6 +58,7 @@ fn check(mut words: Vec<&str>) -> ExitCode {
     match words[..] {
         [] => show::plain(only),
         ["--json"] => show::json(only),
+        ["--events"] => guided::run(only),
         _ => usage(),
     }
 }
