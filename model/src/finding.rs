@@ -126,6 +126,10 @@ impl Group {
     pub fn skip(self, id: &str, text: &str) -> Finding {
         self.found(id, Status::NotRun, text)
     }
+
+    pub fn unsure(self, id: &str, what: &str, why: &str) -> Finding {
+        self.warn(id, &t("Couldn't check %s: %s", &[&what, &why]))
+    }
 }
 
 impl Finding {

@@ -21,6 +21,7 @@ checksum = "Could not get crate checksum"
 name = "doctor-model"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "solanum-common",
 ]
 
