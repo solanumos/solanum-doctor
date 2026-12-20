@@ -1,0 +1,160 @@
+use solanum_common::events::clean;
+use solanum_common::status::Status;
+use solanum_common::words::t;
+
+const LONGEST: usize = 300;
+const STATUSES: [(&str, Status); 4] = [
+    ("pass", Status::Pass),
+    ("warn", Status::Warn),
+    ("fail", Status::Fail),
+    ("skip", Status::NotRun),
+];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    Desktop,
+    Storage,
+    Network,
+    Hardware,
+    Packages,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Does {
+    Restart(String),
+    RestartOwn(String),
+    Space,
+    Timers,
+    Reinstall(String),
+    Package(String, String),
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offer {
+    pub words: String,
+    pub does: Does,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Finding {
+    pub id: String,
+    pub group: Group,
+    pub status: Status,
+    pub text: String,
+    pub notes: Vec<String>,
+    pub fix: String,
+    pub offer: Option<Offer>,
+}
+
+pub fn word(status: Status) -> &'static str {
+    let found = STATUSES.iter().find(|(_, each)| *each == status);
+    found.map_or("skip", |(word, _)| word)
+}
+
+pub fn status(word: &str) -> Option<Status> {
+    let found = STATUSES.iter().find(|(each, _)| *each == word);
+    found.map(|(_, status)| *status)
+}
+
+pub fn tidy(text: &str) -> String {
+    let text = clean(text);
+    let text = text.trim();
+    if text.chars().count() <= LONGEST {
+        return text.to_string();
+    }
+    let kept: String = text.chars().take(LONGEST - 1).collect();
+    format!("{kept}…")
+}
+
+impl Group {
+    pub const ALL: [Group; 5] = [
+        Group::Desktop,
+        Group::Storage,
+        Group::Network,
+        Group::Hardware,
+        Group::Packages,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Group::Desktop => "desktop",
+            Group::Storage => "storage",
+            Group::Network => "network",
+            Group::Hardware => "hardware",
+            Group::Packages => "packages",
+        }
+    }
+
+    pub fn named(word: &str) -> Option<Group> {
+        Group::ALL.into_iter().find(|group| group.word() == word)
+    }
+
+    pub fn label(self) -> String {
+        match self {
+            Group::Desktop => t("Desktop", &[]),
+            Group::Storage => t("Storage", &[]),
+            Group::Network => t("Network", &[]),
+            Group::Hardware => t("Hardware", &[]),
+            Group::Packages => t("Packages", &[]),
+        }
+    }
+
+    fn found(self, id: &str, status: Status, text: &str) -> Finding {
+        Finding {
+            id: id.to_string(),
+            group: self,
+            status,
+            text: tidy(text),
+            notes: Vec::new(),
+            fix: String::new(),
+            offer: None,
+        }
+    }
+
+    pub fn pass(self, id: &str, text: &str) -> Finding {
+        self.found(id, Status::Pass, text)
+    }
+
+    pub fn warn(self, id: &str, text: &str) -> Finding {
+        self.found(id, Status::Warn, text)
+    }
+
+    pub fn fail(self, id: &str, text: &str) -> Finding {
+        self.found(id, Status::Fail, text)
+    }
+
+    pub fn skip(self, id: &str, text: &str) -> Finding {
+        self.found(id, Status::NotRun, text)
+    }
+}
+
+impl Finding {
+    pub fn note(mut self, text: &str) -> Finding {
+        let text = tidy(text);
+        if !text.is_empty() {
+            self.notes.push(text);
+        }
+        self
+    }
+
+    pub fn notes<T: AsRef<str>>(self, texts: &[T]) -> Finding {
+        texts
+            .iter()
+            .fold(self, |finding, text| finding.note(text.as_ref()))
+    }
+
+    pub fn fix(mut self, text: &str) -> Finding {
+        self.fix = tidy(text);
+        self
+    }
+
+    pub fn offers(mut self, words: &str, does: Does) -> Finding {
+        let words = tidy(words);
+        self.offer = Some(Offer { words, does });
+        self
+    }
+
+    pub fn wrong(&self) -> bool {
+        matches!(self.status, Status::Warn | Status::Fail)
+    }
+}
