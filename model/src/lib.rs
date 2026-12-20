@@ -1,6 +1,8 @@
 pub mod crashes;
 pub mod finding;
+pub mod mounts;
 pub mod outside;
+pub mod points;
 pub mod services;
 pub mod session;
 pub mod systemd;
