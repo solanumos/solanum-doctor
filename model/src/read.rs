@@ -38,14 +38,15 @@ fn keep<T: Serialize>(part: &str, told: &Told<T>) -> io::Result<()> {
     files::install(&place(part), &serde_json::to_vec(told)?, 0o600)
 }
 
+fn written(part: &str, within: Duration) -> Option<SystemTime> {
+    let written = fs::symlink_metadata(place(part)).ok()?.modified().ok()?;
+    let age = SystemTime::now().duration_since(written).ok()?;
+    (age <= within).then_some(written)
+}
+
 fn kept<T: DeserializeOwned>(part: &str, within: Duration) -> Told<T> {
-    let path = place(part);
-    let changed = fs::symlink_metadata(&path).ok()?.modified().ok()?;
-    let age = SystemTime::now().duration_since(changed).ok()?;
-    if age > within {
-        return None;
-    }
-    serde_json::from_slice(&files::read(&path, MOST).ok()?).ok()
+    written(part, within)?;
+    serde_json::from_slice(&files::read(&place(part), MOST).ok()?).ok()
 }
 
 impl Read {
@@ -84,5 +85,10 @@ impl Read {
             key: kept(KEY, within),
             kernel: kept(KERNEL, within),
         }
+    }
+
+    pub fn when(within: Duration) -> Option<SystemTime> {
+        let parts = [DRIVES, KEY, KERNEL];
+        parts.iter().filter_map(|part| written(part, within)).min()
     }
 }
