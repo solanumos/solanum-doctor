@@ -1,5 +1,6 @@
 pub mod crashes;
 pub mod finding;
+pub mod login;
 pub mod mounts;
 pub mod outside;
 pub mod points;
