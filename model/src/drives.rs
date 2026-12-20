@@ -36,6 +36,10 @@ pub struct Drive {
     pub healthy: bool,
 }
 
+pub fn here() -> bool {
+    Path::new(TOOL).exists()
+}
+
 fn asked(args: &[&str]) -> Result<Value, String> {
     let output = ran(Limit::secs(LIMIT), TOOL, args)?;
     let found = serde_json::from_slice(&output.stdout).ok();
@@ -165,11 +169,10 @@ pub fn look(visit: &Visit) -> Vec<Finding> {
         None => {}
     }
     let drives = watched().unwrap_or_default();
-    let here = Path::new(TOOL).exists();
-    if drives.iter().any(|drive| !drive.healthy) || (!here && !drives.is_empty()) {
+    if drives.iter().any(|drive| !drive.healthy) || (!here() && !drives.is_empty()) {
         return judged(&drives);
     }
-    let words = match here {
+    let words = match here() {
         true => "Asking the drives how healthy they are needs an administrator",
         false => "The drives weren't asked how healthy they are: smartmontools isn't installed",
     };

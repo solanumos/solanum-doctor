@@ -1,4 +1,4 @@
-use doctor_model::read::Read;
+use doctor_model::read::{DRIVES, KEY, Read};
 use doctor_model::{drives, kernel, key};
 use solanum_common::events::Kind;
 use solanum_common::privilege::Call;
@@ -10,14 +10,14 @@ pub fn read(call: &Call) -> Done {
     let mut read = Read::default();
     for part in &call.args {
         match part.as_str() {
-            "drives" => {
+            DRIVES => {
                 say(
                     Kind::Busy,
                     &t("Asking the drives how healthy they are", &[]),
                 );
                 read.drives = Some(drives::read());
             }
-            "key" => {
+            KEY => {
                 say(Kind::Busy, &t("Looking for the disk's recovery key", &[]));
                 read.key = Some(key::read());
             }
