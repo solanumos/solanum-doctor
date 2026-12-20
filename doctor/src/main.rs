@@ -1,3 +1,4 @@
+mod act;
 mod ask;
 mod show;
 
@@ -8,9 +9,13 @@ use doctor_model::finding::Group;
 use solanum_common::log;
 use solanum_common::words::{self, t};
 
+use crate::act::Teller;
+
 const USAGE: &str = "usage: solanum-doctor check [--only GROUP] [--json]
                               look at the computer, or at one GROUP of it: desktop,
                               storage, network, hardware or packages
+       solanum-doctor fix ID... [--events]
+                              do what the check offers for what it found
        solanum-doctor list [--json]
                               every check there is
 
@@ -55,6 +60,10 @@ fn check(mut words: Vec<&str>) -> ExitCode {
     }
 }
 
+fn fits(ids: &[&str]) -> bool {
+    !ids.is_empty() && ids.iter().all(|id| !id.starts_with('-'))
+}
+
 fn main() -> ExitCode {
     log::start("solanum-doctor");
     words::start("solanum-doctor");
@@ -66,6 +75,8 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ["check", ..] => check(words[1..].to_vec()),
+        ["fix", ref ids @ .., "--events"] if fits(ids) => act::fix(ids, &Teller { events: true }),
+        ["fix", ref ids @ ..] if fits(ids) => act::fix(ids, &Teller { events: false }),
         ["list"] => show::list(),
         ["list", "--json"] => show::list_json(),
         _ => usage(),
