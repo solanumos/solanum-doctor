@@ -1,4 +1,5 @@
 pub mod crashes;
+pub mod disks;
 pub mod finding;
 pub mod login;
 pub mod mounts;
