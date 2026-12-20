@@ -1,5 +1,5 @@
 [workspace]
-members = ["model", "helper"]
+members = ["model", "helper", "doctor"]
 resolver = "3"
 
 [workspace.package]
