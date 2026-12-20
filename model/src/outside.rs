@@ -6,6 +6,8 @@ use std::path::Path;
 use solanum_common::run::{Limit, Output};
 use solanum_common::words::t;
 
+const POINTER: &str = "See \"systemctl ";
+
 pub fn runs(path: &Path) -> bool {
     path.metadata()
         .is_ok_and(|info| info.is_file() && info.permissions().mode() & 0o111 != 0)
@@ -18,7 +20,8 @@ pub fn there(program: &str) -> bool {
 
 pub fn why(program: &str, output: &Output) -> String {
     let errors = output.errors();
-    let last = errors.lines().map(str::trim).rfind(|line| !line.is_empty());
+    let telling = |line: &&str| !line.is_empty() && !line.starts_with(POINTER);
+    let last = errors.lines().map(str::trim).rfind(telling);
     match (last, output.code) {
         _ if output.timed_out => t("%s took too long", &[&program]),
         _ if output.cut_short => t("%s printed more than can be read", &[&program]),
