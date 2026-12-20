@@ -67,7 +67,7 @@ fn log(with: &str) -> Result<String, String> {
 
 pub fn read() -> Result<Kernel, String> {
     if log("--lines=1")?.trim().is_empty() {
-        return Err(t("the journal holds none of it", &[]));
+        return Err(t("the journal holds nothing of the kernel's", &[]));
     }
     let text = log("--priority=err")?;
     let mut lines = filled(&text);
@@ -83,15 +83,19 @@ pub fn read() -> Result<Kernel, String> {
 }
 
 fn judged(visit: &Visit, word: &str, judge: impl Fn(&Kernel) -> Finding) -> Vec<Finding> {
+    let what = match word {
+        FIRMWARE => t("for firmware errors", &[]),
+        _ => t("for hardware errors", &[]),
+    };
     vec![match &visit.read.kernel {
-        None => {
-            let words = match word {
-                FIRMWARE => "Reading the kernel's log for firmware errors needs an administrator",
-                _ => "Reading the kernel's log for hardware errors needs an administrator",
-            };
-            GROUP.skip(word, &t(words, &[]))
-        }
-        Some(Err(why)) => GROUP.unsure(word, &t("the kernel's log", &[]), why),
+        None => GROUP.skip(
+            word,
+            &t(
+                "Looking %s in the kernel's log needs an administrator",
+                &[&what],
+            ),
+        ),
+        Some(Err(why)) => GROUP.unsure(word, &what, why),
         Some(Ok(kernel)) => judge(kernel),
     }]
 }
