@@ -59,10 +59,17 @@ fn machine() -> Result<Lines, String> {
     }
 }
 
-pub fn read() -> Result<Kernel, String> {
+fn log(with: &str) -> Result<String, String> {
     let mut args = LOG.to_vec();
-    args.push("--priority=err");
-    let text = said(Limit::secs(LIMIT).most(MOST), TOOL, &args)?;
+    args.push(with);
+    said(Limit::secs(LIMIT).most(MOST), TOOL, &args)
+}
+
+pub fn read() -> Result<Kernel, String> {
+    if log("--lines=1")?.trim().is_empty() {
+        return Err(t("the journal holds none of it", &[]));
+    }
+    let text = log("--priority=err")?;
     let mut lines = filled(&text);
     lines.sort_unstable();
     lines.dedup();
