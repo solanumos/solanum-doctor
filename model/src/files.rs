@@ -14,6 +14,7 @@ const MOST: usize = 4 << 20;
 const FORMAT: &str = "${db:Status-Abbrev}\t${Package}\n";
 const NOTHING: i32 = 1;
 const MISSING: &str = "missing";
+const DENIED: &str = " (Permission denied)";
 const SHOWN: usize = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +28,7 @@ pub struct Changes {
     pub missing: Vec<String>,
     pub changed: Vec<String>,
     pub yours: usize,
+    pub shut: usize,
 }
 
 fn ours(name: &str) -> bool {
@@ -56,7 +58,9 @@ impl Changes {
         let (Some(what), Some(path)) = (line.get(..9), line.get(12..)) else {
             return;
         };
+        let compared = what.contains(|mark| !matches!(mark, '?' | '.'));
         match what.trim() {
+            _ if !compared || path.ends_with(DENIED) => self.shut += 1,
             _ if line.as_bytes()[10] == b'c' => self.yours += 1,
             MISSING => self.missing.push(path.to_string()),
             _ => self.changed.push(path.to_string()),
@@ -128,14 +132,19 @@ fn found() -> Result<Vec<Finding>, String> {
         "Every file of Solanum's %d packages is as it was installed",
         &[&packages.len()],
     );
-    let found = GROUP.pass(WORD, &words);
-    Ok(vec![match changes.yours {
-        0 => found,
-        yours => found.note(&t(
+    let notes = [
+        (
+            changes.yours,
             "Settings of theirs in /etc that you've changed: %d",
-            &[&yours],
-        )),
-    }])
+        ),
+        (
+            changes.shut,
+            "Files your account can't read, so they weren't compared: %d",
+        ),
+    ];
+    let notes = notes.into_iter().filter(|(count, _)| *count > 0);
+    let notes: Vec<String> = notes.map(|(count, words)| t(words, &[&count])).collect();
+    Ok(vec![GROUP.pass(WORD, &words).notes(&notes)])
 }
 
 pub fn look(_: &Visit) -> Vec<Finding> {
