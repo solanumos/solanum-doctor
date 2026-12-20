@@ -6,7 +6,7 @@ use std::path::Path;
 use solanum_common::run::{Limit, Output};
 use solanum_common::words::t;
 
-fn runs(path: &Path) -> bool {
+pub fn runs(path: &Path) -> bool {
     path.metadata()
         .is_ok_and(|info| info.is_file() && info.permissions().mode() & 0o111 != 0)
 }
