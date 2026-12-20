@@ -3,6 +3,7 @@ mod ask;
 mod guided;
 mod page;
 mod show;
+mod tell;
 
 use std::env;
 use std::io;
@@ -104,6 +105,7 @@ fn main() -> ExitCode {
         ["fix", ref ids @ ..] if fits(ids) => act::fix(ids, &Teller { events: false }),
         ["list"] => show::list(),
         ["list", "--json"] => show::list_json(),
+        ["notice"] => tell::notice(),
         _ => usage(),
     }
 }
