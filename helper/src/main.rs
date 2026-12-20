@@ -1,5 +1,6 @@
 mod read;
 mod restart;
+mod space;
 mod work;
 
 use std::process::ExitCode;
@@ -36,5 +37,7 @@ fn main() -> ExitCode {
             &t("Mend what the check found", &[]),
             &t("Mending what the check found needs an administrator", &[]),
         )
+        .verb("space", "", space::free)
+        .action("fix")
         .serve()
 }
