@@ -21,7 +21,7 @@ name = "fix"
 label = "Fix"
 only = "offer"
 asks = "sure"
-question = "%s. Fix it?"
+question = "Fix this? %s"
 run = ["solanum-doctor", "fix", "{id}", "--events"]
 events = true
 
