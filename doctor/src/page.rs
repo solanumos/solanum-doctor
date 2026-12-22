@@ -150,7 +150,7 @@ fn read(look: &Look, screen: &mut Screen) {
             drop(seen);
             look.whole();
         }
-        Err(why) => screen.notice(&why),
+        Err(why) => screen.told(Status::Fail, &why),
     }
 }
 
@@ -173,11 +173,11 @@ fn mend(look: &Look, screen: &mut Screen, chosen: &[Finding]) {
         match followed(screen, &batch) {
             Ok(ending) if ask::not_allowed(ending.code) => {
                 let words = "No administrator allowed it, so nothing changed";
-                screen.notice(&t(words, &[]));
+                screen.told(Status::NotRun, &t(words, &[]));
                 break;
             }
             Ok(_) => {}
-            Err(error) => screen.notice(&t("The fix can't start: %s", &[&error])),
+            Err(error) => screen.told(Status::Fail, &t("The fix can't start: %s", &[&error])),
         }
     }
     look.touched(chosen.iter().map(|finding| finding.id.clone()).collect());
