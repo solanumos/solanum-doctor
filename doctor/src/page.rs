@@ -259,14 +259,14 @@ fn head(look: &Look, seen: &Seen) -> Vec<Row> {
                 "The drives, the disk's key and the kernel's log, as of %s",
                 &[&time::when(at)],
             ),
-            t("Read again", &[]),
+            t("Check again", &[]),
         ),
         None => (
             t(
                 "The drives, the disk's key and the kernel's log aren't read yet",
                 &[],
             ),
-            t("Read", &[]),
+            t("Check", &[]),
         ),
     };
     let help = "It needs an administrator's password, which is kept for five minutes";
@@ -285,7 +285,7 @@ fn row(look: &Look, finding: &Finding) -> Row {
         false => Row::note(&finding.text, ""),
         true => {
             let (look, finding) = (look.clone(), finding.clone());
-            Row::button(&finding.text, &t("Look", &[]))
+            Row::button(&finding.text, &t("Open", &[]))
                 .on_change(move |_, screen| open(&look, screen, &finding))
         }
     };
