@@ -7,7 +7,7 @@ help = "The desktop, storage, network, hardware and packages, each with its fix 
 keywords = ["doctor", "health", "problem", "broken", "repair", "failed", "services", "disk", "drive", "battery"]
 empty = "Nothing was checked"
 get = ["sh", "-c", "solanum-doctor check --json || [ $? -eq 1 ]"]
-at = "findings"
+at = "page"
 
 [list.item]
 id = "id"

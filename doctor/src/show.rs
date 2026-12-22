@@ -91,6 +91,32 @@ fn object(finding: &Finding) -> Value {
     })
 }
 
+fn rank(status: Status) -> u8 {
+    match status {
+        Status::Fail => 0,
+        Status::Warn => 1,
+        _ => 2,
+    }
+}
+
+fn page(found: &[Finding], counts: &Counts) -> Vec<Value> {
+    let (skipped, mut seen): (Vec<&Finding>, Vec<&Finding>) = found
+        .iter()
+        .partition(|finding| finding.status == Status::NotRun);
+    seen.sort_by_key(|finding| rank(finding.status));
+    let mut rows = vec![json!({"id": "verdict", "text": counts.words()})];
+    rows.extend(seen.into_iter().map(object));
+    if !skipped.is_empty() {
+        let texts: Vec<&str> = skipped.iter().map(|one| one.text.as_str()).collect();
+        rows.push(json!({
+            "id": "skipped",
+            "text": t("%d not checked", &[&counts.skip]),
+            "notes": texts.join("\n"),
+        }));
+    }
+    rows
+}
+
 pub fn json(only: Option<Group>) -> ExitCode {
     let found = checks::look(&ask::unasked(only), only, &mut |_, _| {});
     let counts = Counts::of(&found);
@@ -99,6 +125,7 @@ pub fn json(only: Option<Group>) -> ExitCode {
         "{}",
         json!({
             "findings": findings,
+            "page": page(&found, &counts),
             "pass": counts.pass,
             "warn": counts.warn,
             "fail": counts.fail,
