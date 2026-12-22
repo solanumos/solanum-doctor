@@ -322,9 +322,9 @@ pub fn show() -> ExitCode {
     let page = Page::new(&t("Check", &[]))
         .fill(move || rows(&filled))
         .every(TICK)
-        .key('f', &t("fixes one", &[]), move |screen| one(&first, screen))
-        .key('F', &t("fixes all", &[]), move |screen| all(&every, screen))
-        .key('r', &t("looks again", &[]), move |_| again.whole());
+        .key('f', &t("fix one", &[]), move |screen| one(&first, screen))
+        .key('F', &t("fix all", &[]), move |screen| all(&every, screen))
+        .key('r', &t("look again", &[]), move |_| again.whole());
     match tui::run(page) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
