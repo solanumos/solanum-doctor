@@ -63,8 +63,11 @@ pub fn date(at: i64) -> String {
     format!("{} {month} {}", parts.tm_mday, parts.tm_year + 1900)
 }
 
-pub fn when(at: i64) -> String {
+pub fn clock(at: i64) -> String {
     let parts = local(at);
-    let clock = format!("{:02}:{:02}", parts.tm_hour, parts.tm_min);
-    t("%s at %s", &[&date(at), &clock])
+    format!("{:02}:{:02}", parts.tm_hour, parts.tm_min)
+}
+
+pub fn when(at: i64) -> String {
+    t("%s at %s", &[&date(at), &clock(at)])
 }

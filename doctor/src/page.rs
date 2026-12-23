@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use doctor_model::finding::{Counts, Finding, Group, word};
+use doctor_model::finding::{Counts, Finding, word};
 use doctor_model::read::Read;
 use doctor_model::visit::Visit;
 use doctor_model::{checks, time};
@@ -24,7 +24,6 @@ use crate::ask;
 const PROGRAM: &str = "solanum-doctor";
 const TICK: Duration = Duration::from_millis(400);
 const LONGEST: Duration = Duration::from_secs(60 * 60);
-const WIDE: usize = 60;
 
 #[derive(Default)]
 struct Seen {
@@ -173,7 +172,7 @@ fn mend(look: &Look, screen: &mut Screen, chosen: &[Finding]) {
         match followed(screen, &batch) {
             Ok(ending) if ask::not_allowed(ending.code) => {
                 let words = "No administrator allowed it, so nothing changed";
-                screen.told(Status::NotRun, &t(words, &[]));
+                screen.notice(&t(words, &[]));
                 break;
             }
             Ok(_) => {}
@@ -184,18 +183,14 @@ fn mend(look: &Look, screen: &mut Screen, chosen: &[Finding]) {
 }
 
 fn open(look: &Look, screen: &mut Screen, finding: &Finding) {
-    let mut lines = vec![finding.text.clone()];
-    lines.extend(finding.notes.iter().cloned());
+    let mut lines = finding.notes.clone();
     if !finding.fix.is_empty() {
         lines.push(t("Fix: %s", &[&finding.fix]));
     }
-    let title = finding.group.label();
-    let Some(offer) = &finding.offer else {
-        let _ = screen.view(&title, &lines);
-        return;
-    };
     let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
-    if let Ok(true) = screen.confirm(&title, &lines, &offer.words) {
+    let offer = finding.offer.as_ref().map(|offer| offer.words.as_str());
+    let offers: Vec<&str> = offer.into_iter().collect();
+    if let Ok(Some(_)) = screen.choose(&finding.text, &lines, &offers) {
         mend(look, screen, std::slice::from_ref(finding));
     }
 }
@@ -241,25 +236,18 @@ fn all(look: &Look, screen: &mut Screen) {
     }
 }
 
-fn head(look: &Look, seen: &Seen) -> Vec<Row> {
-    let mut rows = vec![match seen.looking {
-        Some((done, total)) => {
-            let count = format!("{done} / {total}");
-            let count = if total > 0 { count } else { String::new() };
-            Row::note(&t("Looking at the computer", &[]), &count).status(Some(Status::Running))
-        }
-        None => Row::note(&Counts::of(&seen.found).words(), ""),
-    }];
+fn root(look: &Look, seen: &Seen) -> Option<Row> {
     if seen.parts.is_empty() {
-        return rows;
+        return None;
     }
-    let (label, press) = match seen.at {
+    let (label, press, status) = match seen.at {
         Some(at) => (
             t(
-                "The drives, the disk's key and the kernel's log, as of %s",
-                &[&time::when(at)],
+                "The drives, the disk's key and the kernel's log, at %s",
+                &[&time::clock(at)],
             ),
             t("Check again", &[]),
+            Status::Pass,
         ),
         None => (
             t(
@@ -267,46 +255,69 @@ fn head(look: &Look, seen: &Seen) -> Vec<Row> {
                 &[],
             ),
             t("Check", &[]),
+            Status::NotRun,
         ),
     };
     let help = "It needs an administrator's password, which is kept for five minutes";
     let look = look.clone();
     let row = Row::button(&label, &press).help(&t(help, &[]));
-    rows.push(row.on_change(move |_, screen| read(&look, screen)));
-    rows
+    let row = row.status(Some(status));
+    Some(row.on_change(move |_, screen| read(&look, screen)))
 }
 
 fn row(look: &Look, finding: &Finding) -> Row {
-    let more = finding.text.chars().count() > WIDE
-        || !finding.notes.is_empty()
-        || !finding.fix.is_empty()
-        || finding.offer.is_some();
+    let more = !finding.notes.is_empty() || !finding.fix.is_empty() || finding.offer.is_some();
     let row = match more {
         false => Row::note(&finding.text, ""),
         true => {
             let (look, finding) = (look.clone(), finding.clone());
-            Row::button(&finding.text, &t("Open", &[]))
-                .on_change(move |_, screen| open(&look, screen, &finding))
+            Row::opens(&finding.text).on_change(move |_, screen| open(&look, screen, &finding))
         }
     };
     row.help(&finding.fix)
-        .keywords(&[word(finding.status), finding.group.word()])
+        .keywords(&[word(finding.status), &finding.group.label()])
         .status(Some(finding.status))
+}
+
+fn section(look: &Look, seen: &Seen, statuses: &[Status], more: Option<Row>) -> Vec<Row> {
+    let mut found = Vec::new();
+    for status in statuses {
+        found.extend(seen.found.iter().filter(|one| one.status == *status));
+    }
+    let head = match found.is_empty() {
+        true => t("As an administrator", &[]),
+        false => Counts::of(found.iter().copied()).words(),
+    };
+    let rows = found.into_iter().map(|finding| row(look, finding));
+    let rows: Vec<Row> = more.into_iter().chain(rows).collect();
+    match rows.is_empty() {
+        true => rows,
+        false => std::iter::once(Row::heading(&head)).chain(rows).collect(),
+    }
 }
 
 fn rows(look: &Look) -> Vec<Row> {
     let seen = look.seen();
-    let mut rows = head(look, &seen);
-    for group in Group::ALL {
-        let here: Vec<&Finding> = seen.found.iter().filter(|one| one.group == group).collect();
-        if here.is_empty() {
-            continue;
-        }
-        let counts = Counts::of(here.iter().copied());
-        rows.push(Row::note(&group.label().to_uppercase(), &counts.words()));
-        rows.extend(here.into_iter().map(|finding| row(look, finding)));
+    if seen.found.is_empty() {
+        let looking = t("Looking at the computer", &[]);
+        return vec![Row::note(&looking, "").status(Some(Status::Running))];
     }
+    let (passed, skipped) = match seen.at {
+        Some(_) => (root(look, &seen), None),
+        None => (None, root(look, &seen)),
+    };
+    let mut rows = section(look, &seen, &[Status::Fail, Status::Warn], None);
+    rows.extend(section(look, &seen, &[Status::Pass], passed));
+    rows.extend(section(look, &seen, &[Status::NotRun], skipped));
     rows
+}
+
+fn state(look: &Look) -> String {
+    match look.seen().looking {
+        Some((done, total)) if total > 0 => t("Looking, %d of %d", &[&done, &total]),
+        Some(_) => t("Looking", &[]),
+        None => String::new(),
+    }
 }
 
 pub fn show() -> ExitCode {
@@ -318,8 +329,12 @@ pub fn show() -> ExitCode {
         seen.at = Read::when(ask::RECENT).map(time::seconds);
     }
     look.whole();
-    let (filled, first, every, again) = (look.clone(), look.clone(), look.clone(), look);
+    let (filled, stated, first) = (look.clone(), look.clone(), look.clone());
+    let (every, again) = (look.clone(), look);
+    let about = "The desktop, the storage, the network, the hardware and the packages";
     let page = Page::new(&t("Check", &[]))
+        .about(&t(about, &[]))
+        .state(move || state(&stated))
         .fill(move || rows(&filled))
         .every(TICK)
         .key('f', &t("fix one", &[]), move |screen| one(&first, screen))
