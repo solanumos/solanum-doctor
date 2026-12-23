@@ -101,8 +101,8 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         ["check", ..] => check(words[1..].to_vec()),
-        ["fix", ref ids @ .., "--events"] if fits(ids) => act::fix(ids, &Teller { events: true }),
-        ["fix", ref ids @ ..] if fits(ids) => act::fix(ids, &Teller { events: false }),
+        ["fix", ref ids @ .., "--events"] if fits(ids) => act::fix(ids, &Teller::new(true)),
+        ["fix", ref ids @ ..] if fits(ids) => act::fix(ids, &Teller::new(false)),
         ["list"] => show::list(),
         ["list", "--json"] => show::list_json(),
         ["notice"] => tell::notice(),

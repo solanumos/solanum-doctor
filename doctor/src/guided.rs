@@ -76,7 +76,7 @@ fn result(counts: &Counts) {
 }
 
 pub fn run(only: Option<Group>) -> ExitCode {
-    let teller = Teller { events: true };
+    let teller = Teller::new(true);
     let visit = ask::visit(only, &mut |event| teller.tell(event));
     let looking = t("Looking at the computer", &[]);
     let mut found = checks::look(&visit, only, &mut |done, total| {

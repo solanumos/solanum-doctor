@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
@@ -9,6 +10,7 @@ use doctor_model::read::Read;
 use doctor_model::systemd;
 use doctor_model::visit::Visit;
 use solanum_common::events::{self, Event, Events, Kind};
+use solanum_common::print::Told;
 use solanum_common::privilege::{self, Root};
 use solanum_common::words::t;
 
@@ -21,7 +23,8 @@ const MOST: usize = 20;
 type Done = Result<(), Option<String>>;
 
 pub struct Teller {
-    pub events: bool,
+    events: bool,
+    told: RefCell<Told>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,9 +34,17 @@ pub enum Batch {
 }
 
 impl Teller {
+    pub fn new(events: bool) -> Teller {
+        Teller {
+            events,
+            told: RefCell::default(),
+        }
+    }
+
     pub fn tell(&self, event: &Event) {
         match event.kind {
             _ if self.events => events::send(event),
+            _ if self.told.borrow_mut().heard(event) => {}
             Kind::Log | Kind::Progress | Kind::Done => {}
             Kind::Warn | Kind::Fail => eprintln!("{}", event.text),
             _ => println!("{}", event.text),
