@@ -1,5 +1,3 @@
-use std::env;
-use std::io::{self, IsTerminal};
 use std::process::ExitCode;
 
 use doctor_model::brought;
@@ -7,16 +5,11 @@ use doctor_model::checks;
 use doctor_model::finding::{Counts, Finding, Group, word};
 use serde_json::{Value, json};
 use solanum_common::events::{Event, Kind};
+use solanum_common::print::{self, Told};
 use solanum_common::status::Status;
 use solanum_common::words::t;
 
 use crate::ask;
-
-const INDENT: &str = "        ";
-
-fn lit() -> bool {
-    io::stdout().is_terminal() && env::var_os("NO_COLOR").is_none()
-}
 
 fn quoted(id: &str) -> String {
     let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"@%+=:,./_-".contains(&byte);
@@ -26,24 +19,19 @@ fn quoted(id: &str) -> String {
     }
 }
 
-fn lines(finding: &Finding, lit: bool) -> Vec<String> {
-    let status = finding.status;
-    let caps = word(status).to_uppercase();
-    let first = format!("{} {caps}  {}", status.square(), finding.text);
-    let mut lines = vec![match lit && status == Status::Fail {
-        true => format!("\x1b[7m{first}\x1b[0m"),
-        false => first,
-    }];
-    let under = |text: &str| format!("{INDENT}{text}");
-    lines.extend(finding.notes.iter().map(|note| under(note)));
+fn shown(finding: &Finding) {
+    let under = print::under();
+    print::listed(finding.status, &finding.text);
+    for note in &finding.notes {
+        print::aside(under, note);
+    }
     if !finding.fix.is_empty() {
-        lines.push(under(&t("Fix: %s", &[&finding.fix])));
+        print::line(under, &t("Fix: %s", &[&finding.fix]));
     }
     if let Some(offer) = &finding.offer {
         let command = format!("solanum-doctor fix {}", quoted(&finding.id));
-        lines.push(under(&format!("{}: {command}", offer.words)));
+        println!("{}{}: {command}", " ".repeat(under), offer.words);
     }
-    lines
 }
 
 pub fn exit(counts: &Counts) -> ExitCode {
@@ -53,27 +41,53 @@ pub fn exit(counts: &Counts) -> ExitCode {
     }
 }
 
+fn grouped(found: &[Finding]) {
+    for group in Group::ALL {
+        let mut here = found.iter().filter(|one| one.group == group).peekable();
+        if here.peek().is_none() {
+            continue;
+        }
+        print::heading(&group.label());
+        here.for_each(shown);
+        println!();
+    }
+}
+
+fn ranked(found: &[Finding]) {
+    let worst = [Status::Fail, Status::Warn];
+    for statuses in [&[Status::NotRun][..], &[Status::Pass], &worst] {
+        let here = statuses.iter().flat_map(|status| {
+            let same = found.iter().filter(move |one| one.status == *status);
+            same.collect::<Vec<_>>()
+        });
+        let here: Vec<&Finding> = here.collect();
+        if here.is_empty() {
+            continue;
+        }
+        print::heading(&Counts::of(here.iter().copied()).words());
+        here.into_iter().for_each(shown);
+        println!();
+    }
+}
+
 pub fn plain(only: Option<Group>) -> ExitCode {
     let visit = ask::visit(only, &mut |event: &Event| {
         if matches!(event.kind, Kind::Warn | Kind::Fail | Kind::Skip) {
             eprintln!("{}", event.text);
         }
     });
-    let found = checks::look(&visit, only, &mut |_, _| {});
-    let lit = lit();
-    for group in Group::ALL {
-        let here: Vec<&Finding> = found.iter().filter(|one| one.group == group).collect();
-        if here.is_empty() {
-            continue;
-        }
-        println!("{}", group.label());
-        for line in here.iter().flat_map(|finding| lines(finding, lit)) {
-            println!("  {line}");
-        }
-        println!();
+    let mut told = Told::new();
+    let looking = t("Looking at the computer", &[]);
+    let found = checks::look(&visit, only, &mut |done, total| {
+        told.heard(&Event::progress(&looking, done as u64, total as u64));
+    });
+    told.still();
+    match print::lit() {
+        true => ranked(&found),
+        false => grouped(&found),
     }
     let counts = Counts::of(&found);
-    println!("{}", counts.words());
+    print::strong(&counts.words());
     exit(&counts)
 }
 
@@ -137,22 +151,25 @@ pub fn json(only: Option<Group>) -> ExitCode {
 
 pub fn list() -> ExitCode {
     for group in Group::ALL {
-        let here: Vec<_> = checks::ALL
-            .iter()
-            .filter(|one| one.group == group)
+        let here = checks::ALL.iter().filter(|one| one.group == group);
+        let rows: Vec<Vec<String>> = here
+            .map(|check| vec![check.word.to_string(), t(check.about, &[])])
             .collect();
-        if here.is_empty() {
+        if rows.is_empty() {
             continue;
         }
-        println!("{} ({})", group.label(), group.word());
-        for check in here {
-            println!("  {:<9} {}", check.word, t(check.about, &[]));
-        }
+        let (label, word) = (group.label(), group.word());
+        print::heading(&match label.to_lowercase() == word {
+            true => label,
+            false => format!("{label} ({word})"),
+        });
+        print::columns(print::indent(), &rows);
+        println!();
     }
     let brought: Vec<String> = brought::all().into_iter().map(|one| one.name).collect();
     if !brought.is_empty() {
         let names = brought.join(", ");
-        println!("{}", t("Brought by other packages: %s", &[&names]));
+        print::line(0, &t("Brought by other packages: %s", &[&names]));
     }
     ExitCode::SUCCESS
 }
