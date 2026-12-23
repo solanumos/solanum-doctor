@@ -101,7 +101,7 @@ fn way_back() -> String {
     );
     let back = match points::before_update() {
         Some(point) => t(
-            "solanum-restore back %d goes back to before the last update",
+            "solanum-restore back %d restores the system from before the last update",
             &[&point],
         ),
         None => t("solanum-restore lists the points you can go back to", &[]),
