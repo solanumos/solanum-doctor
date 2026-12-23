@@ -54,12 +54,8 @@ fn grouped(found: &[Finding]) {
 }
 
 fn ranked(found: &[Finding]) {
-    let worst = [Status::Fail, Status::Warn];
-    for statuses in [&[Status::NotRun][..], &[Status::Pass], &worst] {
-        let here = statuses.iter().flat_map(|status| {
-            let same = found.iter().filter(move |one| one.status == *status);
-            same.collect::<Vec<_>>()
-        });
+    for status in [Status::NotRun, Status::Pass, Status::Warn, Status::Fail] {
+        let here = found.iter().filter(|one| one.status == status);
         let here: Vec<&Finding> = here.collect();
         if here.is_empty() {
             continue;
