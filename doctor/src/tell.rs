@@ -23,7 +23,11 @@ struct Matter {
     words: fn() -> Option<(String, String)>,
 }
 
-const MATTERS: [Matter; 2] = [
+const MATTERS: [Matter; 3] = [
+    Matter {
+        name: "shut",
+        words: shut,
+    },
     Matter {
         name: "disk",
         words: disk,
@@ -40,9 +44,19 @@ fn marked(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
+fn shut() -> Option<(String, String)> {
+    disks::read().iter().find(|disk| disk.shut)?;
+    let body = "A disk turned read-only. Copy your files to another drive before you restart, then click to see it.";
+    Some((
+        t("Nothing can be saved on this computer", &[]),
+        t(body, &[]),
+    ))
+}
+
 fn disk() -> Option<(String, String)> {
     let disks = disks::read();
-    let fullest = disks.iter().max_by_key(|disk| disk.percent)?;
+    let written = disks.iter().filter(|disk| !disk.shut);
+    let fullest = written.max_by_key(|disk| disk.percent)?;
     if fullest.percent < FULL {
         return None;
     }
