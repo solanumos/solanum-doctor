@@ -1,0 +1,33 @@
+[[list]]
+name = "check.findings"
+page = "check"
+section = "The system"
+label = "System check"
+help = "The desktop, storage, network, hardware and packages. Check it all asks for your password, for the drives and the kernel's log"
+keywords = ["doctor", "health", "problem", "broken", "repair", "failed", "services", "disk", "drive", "battery"]
+empty = "Nothing was checked"
+get = ["sh", "-c", "solanum-doctor check --json || [ $? -eq 1 ]"]
+at = "page"
+
+[list.item]
+id = "id"
+label = "text"
+detail = ["notes", "fix"]
+value = "section"
+mark = "status"
+
+[[list.action]]
+name = "fix"
+label = "Fix"
+only = "offer"
+asks = "sure"
+question = "Fix this? %s"
+run = ["solanum-doctor", "fix", "{id}", "--events"]
+events = true
+
+[[list.action]]
+name = "whole"
+label = "Check it all"
+whole = true
+run = ["solanum-doctor", "check", "--events"]
+events = true

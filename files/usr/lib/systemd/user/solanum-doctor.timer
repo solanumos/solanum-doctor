@@ -1,0 +1,10 @@
+[Unit]
+Description=Look every hour at the disk and the drives
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=5min
+OnUnitInactiveSec=1h
+
+[Install]
+WantedBy=solanum-session.target

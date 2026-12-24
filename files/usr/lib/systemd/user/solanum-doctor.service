@@ -1,0 +1,9 @@
+[Unit]
+Description=Say when a disk is nearly full or a drive is failing
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=exec
+ExitType=cgroup
+ExecStart=/usr/bin/solanum-doctor notice

@@ -1,0 +1,11 @@
+[package]
+name = "doctor-helper"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+solanum-common.workspace = true
+doctor-model.workspace = true
+serde_json.workspace = true
