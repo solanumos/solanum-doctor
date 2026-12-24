@@ -162,14 +162,20 @@ fn judged(drives: &[Drive]) -> Vec<Finding> {
     vec![GROUP.pass(WORD, &words)]
 }
 
+fn failing(drives: &[Drive]) -> bool {
+    drives.iter().any(|drive| !drive.healthy)
+}
+
 pub fn look(visit: &Visit) -> Vec<Finding> {
-    match &visit.read.drives {
-        Some(Ok(drives)) => return judged(drives),
-        Some(Err(why)) => return vec![GROUP.unsure(WORD, &t("the drives", &[]), why)],
-        None => {}
-    }
     let drives = watched().unwrap_or_default();
-    if drives.iter().any(|drive| !drive.healthy) || (!here() && !drives.is_empty()) {
+    match &visit.read.drives {
+        Some(Ok(asked)) if failing(asked) || !failing(&drives) => return judged(asked),
+        Some(Err(why)) if !failing(&drives) => {
+            return vec![GROUP.unsure(WORD, &t("the drives", &[]), why)];
+        }
+        _ => {}
+    }
+    if failing(&drives) || (!here() && !drives.is_empty()) {
         return judged(&drives);
     }
     let words = match here() {
