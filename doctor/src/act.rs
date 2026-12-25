@@ -104,10 +104,9 @@ fn followed(mut started: Events, teller: &Teller) -> Done {
     match (ending.ok(), told) {
         (true, _) => Ok(()),
         (false, true) => Err(None),
-        (false, false) if ask::not_allowed(ending.code) => Err(Some(t(
-            "No administrator allowed it, so nothing changed",
-            &[],
-        ))),
+        (false, false) if ask::not_allowed(ending.code) => {
+            Err(Some(t("No password was given, so nothing changed", &[])))
+        }
         (false, false) => Err(Some(ask::why(&ending))),
     }
 }

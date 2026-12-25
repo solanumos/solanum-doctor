@@ -22,7 +22,7 @@ pub fn not_allowed(code: Option<i32>) -> bool {
 
 pub fn why(ending: &Ending) -> String {
     match ending.errors.trim() {
-        _ if not_allowed(ending.code) => t("No administrator allowed it", &[]),
+        _ if not_allowed(ending.code) => t("No password was given", &[]),
         "" => ending.to_string(),
         errors => errors.to_string(),
     }

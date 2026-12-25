@@ -171,7 +171,7 @@ fn mend(look: &Look, screen: &mut Screen, chosen: &[Finding]) {
     for batch in act::batches(&all) {
         match followed(screen, &batch) {
             Ok(ending) if ask::not_allowed(ending.code) => {
-                let words = "No administrator allowed it, so nothing changed";
+                let words = "No password was given, so nothing changed";
                 screen.notice(&t(words, &[]));
                 break;
             }
