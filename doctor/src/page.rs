@@ -236,7 +236,7 @@ fn all(look: &Look, screen: &mut Screen) {
     }
 }
 
-fn root(look: &Look, seen: &Seen) -> Option<Row> {
+fn root(look: &Look, seen: &Seen) -> Option<(Status, Row)> {
     if seen.parts.is_empty() {
         return None;
     }
@@ -262,7 +262,7 @@ fn root(look: &Look, seen: &Seen) -> Option<Row> {
     let look = look.clone();
     let row = Row::button(&label, &press).help(&t(help, &[]));
     let row = row.status(Some(status));
-    Some(row.on_change(move |_, screen| read(&look, screen)))
+    Some((status, row.on_change(move |_, screen| read(&look, screen))))
 }
 
 fn row(look: &Look, finding: &Finding) -> Row {
@@ -279,20 +279,27 @@ fn row(look: &Look, finding: &Finding) -> Row {
         .status(Some(finding.status))
 }
 
-fn section(look: &Look, seen: &Seen, statuses: &[Status], more: Option<Row>) -> Vec<Row> {
+fn section(look: &Look, seen: &Seen, statuses: &[Status], root: Option<(Status, Row)>) -> Vec<Row> {
+    let unread = seen.at.is_none() && !seen.parts.is_empty();
     let mut found = Vec::new();
     for status in statuses {
-        found.extend(seen.found.iter().filter(|one| one.status == *status));
+        let here = seen.found.iter().filter(|one| one.status == *status);
+        found.extend(here.filter(|one| !(unread && one.unread)));
     }
-    let head = match found.is_empty() {
-        true => t("As an administrator", &[]),
-        false => Counts::of(found.iter().copied()).words(),
-    };
+    let mut counts = Counts::of(found.iter().copied());
+    match root {
+        Some((Status::Pass, _)) => counts.pass += 1,
+        Some(_) => counts.skip += 1,
+        None => {}
+    }
     let rows = found.into_iter().map(|finding| row(look, finding));
-    let rows: Vec<Row> = more.into_iter().chain(rows).collect();
+    let root = root.map(|(_, row)| row);
+    let rows: Vec<Row> = root.into_iter().chain(rows).collect();
     match rows.is_empty() {
         true => rows,
-        false => std::iter::once(Row::heading(&head)).chain(rows).collect(),
+        false => std::iter::once(Row::heading(&counts.words()))
+            .chain(rows)
+            .collect(),
     }
 }
 

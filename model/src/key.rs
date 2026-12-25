@@ -107,10 +107,15 @@ pub fn look(visit: &Visit) -> Vec<Finding> {
         Err(why) => return vec![GROUP.unsure(WORD, &t("the recovery key", &[]), &why)],
     };
     vec![match &visit.read.key {
-        None => GROUP.skip(
-            WORD,
-            &t("Seeing whether the disk has a recovery key needs an administrator", &[]),
-        ),
+        None => GROUP
+            .skip(
+                WORD,
+                &t(
+                    "Seeing whether the disk has a recovery key needs an administrator",
+                    &[],
+                ),
+            )
+            .unread(),
         Some(Err(why)) => GROUP.unsure(WORD, &t("the recovery key", &[]), why),
         Some(Ok(Key::Made)) => GROUP.pass(WORD, &t("The disk has a recovery key", &[])),
         Some(Ok(Key::TooOld)) => GROUP.skip(

@@ -178,9 +178,10 @@ pub fn look(visit: &Visit) -> Vec<Finding> {
     if failing(&drives) || (!here() && !drives.is_empty()) {
         return judged(&drives);
     }
-    let words = match here() {
-        true => "Asking the drives how healthy they are needs an administrator",
-        false => "The drives weren't asked how healthy they are: smartmontools isn't installed",
-    };
+    if here() {
+        let words = "Asking the drives how healthy they are needs an administrator";
+        return vec![GROUP.skip(WORD, &t(words, &[])).unread()];
+    }
+    let words = "The drives weren't asked how healthy they are: smartmontools isn't installed";
     vec![GROUP.skip(WORD, &t(words, &[]))]
 }

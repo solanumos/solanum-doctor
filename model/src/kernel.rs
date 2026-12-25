@@ -88,13 +88,15 @@ fn judged(visit: &Visit, word: &str, judge: impl Fn(&Kernel) -> Finding) -> Vec<
         _ => t("for hardware errors", &[]),
     };
     vec![match &visit.read.kernel {
-        None => GROUP.skip(
-            word,
-            &t(
-                "Looking %s in the kernel's log needs an administrator",
-                &[&what],
-            ),
-        ),
+        None => GROUP
+            .skip(
+                word,
+                &t(
+                    "Looking %s in the kernel's log needs an administrator",
+                    &[&what],
+                ),
+            )
+            .unread(),
         Some(Err(why)) => GROUP.unsure(word, &what, why),
         Some(Ok(kernel)) => judge(kernel),
     }]
