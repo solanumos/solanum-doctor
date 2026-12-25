@@ -339,7 +339,7 @@ pub fn show() -> ExitCode {
     let (filled, stated, first) = (look.clone(), look.clone(), look.clone());
     let (every, again) = (look.clone(), look);
     let about = "The desktop, the storage, the network, the hardware and the packages";
-    let page = Page::new(&t("Check", &[]))
+    let page = Page::new(&t("System check", &[]))
         .about(&t(about, &[]))
         .state(move || state(&stated))
         .fill(move || rows(&filled))

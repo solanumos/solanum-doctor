@@ -12,7 +12,7 @@ use solanum_common::bus::dunst::{Answer, Dunst, Notice, Urgency};
 use solanum_common::words::t;
 use solanum_common::{fs as files, log, paths, run};
 
-const APP: &str = "Check";
+const APP: &str = "System check";
 const FULL: u64 = 90;
 const WAIT: Duration = Duration::from_secs(24 * 60 * 60);
 const HOUR: Duration = Duration::from_secs(60 * 60);
