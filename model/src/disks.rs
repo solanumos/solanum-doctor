@@ -112,7 +112,10 @@ pub fn look(_: &Visit) -> Vec<Finding> {
         let finding = finding.fix(&t(clear, &[]));
         found.push(match offered {
             true => finding,
-            false => finding.offers(&t("Free space", &[]), Does::Space),
+            false => finding.offers(
+                &t("Delete old restore points, logs and caches", &[]),
+                Does::Space,
+            ),
         });
         offered = true;
     }
