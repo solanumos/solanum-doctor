@@ -17,14 +17,14 @@ use crate::act::Teller;
 
 const PROGRAM: &str = "solanum-doctor";
 const HELP: &str = "\
-solanum-doctor: look the computer over, and mend what it can
+solanum-doctor: look the computer over, and fix what it can
 
 Usage: solanum-doctor [COMMAND]
 
   (no command)            open the Check page in Settings, or in the terminal
   --tui                   open it in this terminal
 
-Look and mend
+Look and fix
   check                   look at everything
   check --only GROUP      look at the desktop, storage, network, hardware or
                           packages alone

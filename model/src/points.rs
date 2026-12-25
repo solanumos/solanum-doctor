@@ -119,7 +119,7 @@ fn taken() -> Finding {
 fn found() -> Finding {
     if went_back() {
         let words = "You went back to an earlier restore point, and haven't restarted since";
-        let fix = "Restart first: nothing is mended until then";
+        let fix = "Restart first: nothing is fixed until then";
         return GROUP.warn(WORD, &t(words, &[])).fix(&t(fix, &[]));
     }
     let kind = mounts::at("/").map_or_else(String::new, |mount| mount.kind);

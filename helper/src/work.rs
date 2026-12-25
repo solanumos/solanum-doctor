@@ -25,7 +25,7 @@ pub fn hold() -> Result<Held, String> {
     let held = lock::changing("solanum-doctor").map_err(|busy| busy.to_string())?;
     match points::went_back() {
         true => Err(t(
-            "You went back to an earlier restore point, so nothing is mended until you restart",
+            "You went back to an earlier restore point, so nothing is fixed until you restart",
             &[],
         )),
         false => Ok(held),

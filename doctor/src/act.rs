@@ -181,10 +181,7 @@ fn chosen<'a>(found: &'a [Finding], id: &str) -> Result<&'a Finding, String> {
         .ok_or_else(|| t("There's nothing called %s to fix now", &[&id]))?;
     match finding.offer {
         Some(_) => Ok(finding),
-        None => Err(t(
-            "%s: the doctor has no fix of its own for that",
-            &[&finding.text],
-        )),
+        None => Err(t("%s: there's no fix for that here", &[&finding.text])),
     }
 }
 

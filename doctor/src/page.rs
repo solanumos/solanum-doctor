@@ -154,7 +154,7 @@ fn read(look: &Look, screen: &mut Screen) {
 }
 
 fn followed(screen: &mut Screen, batch: &Batch) -> io::Result<Ending> {
-    let title = t("Mending what the check found", &[]);
+    let title = t("Fixing what the check found", &[]);
     match batch {
         Batch::Root(verb, args) => screen.follow_root(&title, act::root(verb, args)),
         Batch::Mine(ids) => {
@@ -195,8 +195,11 @@ fn open(look: &Look, screen: &mut Screen, finding: &Finding) {
     }
 }
 
-fn none(screen: &mut Screen) {
-    let words = "Nothing here has a fix the doctor can do by itself";
+fn none(look: &Look, screen: &mut Screen) {
+    let words = match look.seen().found.iter().any(Finding::wrong) {
+        true => "None of these can be fixed from here. Open one to read what helps",
+        false => "Nothing needs fixing",
+    };
     screen.notice(&t(words, &[]));
 }
 
@@ -206,7 +209,7 @@ fn one(look: &Look, screen: &mut Screen) {
         return open(look, screen, finding);
     }
     if offers.is_empty() {
-        return none(screen);
+        return none(look, screen);
     }
     let labels: Vec<String> = offers
         .iter()
@@ -226,7 +229,7 @@ fn one(look: &Look, screen: &mut Screen) {
 fn all(look: &Look, screen: &mut Screen) {
     let offers = look.offers();
     if offers.is_empty() {
-        return none(screen);
+        return none(look, screen);
     }
     let words = offers.iter().filter_map(|finding| finding.offer.as_ref());
     let lines: Vec<&str> = words.map(|offer| offer.words.as_str()).collect();

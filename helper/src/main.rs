@@ -37,8 +37,8 @@ fn main() -> ExitCode {
         .takes(1..=MOST)
         .action("fix")
         .describe(
-            &t("Mend what the check found", &[]),
-            &t("Mending what the check found needs an administrator", &[]),
+            &t("Fix what the check found", &[]),
+            &t("Fixing what the check found needs an administrator", &[]),
         )
         .verb("space", "", space::free)
         .action("fix")
