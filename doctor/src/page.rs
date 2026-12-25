@@ -196,10 +196,17 @@ fn open(look: &Look, screen: &mut Screen, finding: &Finding) {
 }
 
 fn none(look: &Look, screen: &mut Screen) {
-    let words = match look.seen().found.iter().any(Finding::wrong) {
-        true => "None of these can be fixed from here. Open one to read what helps",
-        false => "Nothing needs fixing",
+    let seen = look.seen();
+    let words = if seen.found.is_empty() {
+        "Looking at the computer"
+    } else if seen.found.iter().any(Finding::wrong) {
+        "None of these can be fixed from here. Open one to read what helps"
+    } else if seen.at.is_none() && !seen.parts.is_empty() {
+        "Nothing found so far needs fixing"
+    } else {
+        "Nothing needs fixing"
     };
+    drop(seen);
     screen.notice(&t(words, &[]));
 }
 
