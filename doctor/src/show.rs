@@ -4,7 +4,7 @@ use doctor_model::brought;
 use doctor_model::checks;
 use doctor_model::finding::{Counts, Finding, Group, word};
 use serde_json::{Value, json};
-use solanum_common::events::{Event, Kind};
+use solanum_common::events::{self, Event, Kind};
 use solanum_common::print::{self, Told};
 use solanum_common::status::Status;
 use solanum_common::words::t;
@@ -19,14 +19,37 @@ fn quoted(id: &str) -> String {
     }
 }
 
+fn headline(status: Status, text: &str) {
+    let (square, word) = (status.square(), status.word());
+    let across = print::under();
+    let blank =
+        " ".repeat(across.saturating_sub(square.chars().count() + 1 + word.chars().count()));
+    let mark = match status {
+        Status::Fail => format!("{square} \x1b[7m{word}\x1b[0m{blank}"),
+        _ => format!("{square} {word}{blank}"),
+    };
+    let text = print::folded(&events::clean(text), across);
+    for (at, line) in text.lines().enumerate() {
+        match at {
+            0 => println!("{mark}{}", print::bold(line)),
+            _ => println!("{}{}", " ".repeat(across), print::bold(line.trim_start())),
+        }
+    }
+}
+
 fn shown(finding: &Finding) {
     let under = print::under();
-    print::listed(finding.status, &finding.text);
+    if print::lit() && finding.wrong() {
+        println!();
+        headline(finding.status, &finding.text);
+    } else {
+        print::listed(finding.status, &finding.text);
+    }
     for note in &finding.notes {
         print::aside(under, note);
     }
     if !finding.fix.is_empty() {
-        print::line(under, &t("Fix: %s", &[&finding.fix]));
+        print::aside(under, &t("Fix: %s", &[&finding.fix]));
     }
     if let Some(offer) = &finding.offer {
         let command = format!("solanum-doctor fix {}", quoted(&finding.id));
