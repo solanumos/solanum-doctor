@@ -283,7 +283,8 @@ fn row(look: &Look, finding: &Finding) -> Row {
 }
 
 fn section(look: &Look, seen: &Seen, statuses: &[Status], root: Option<(Status, Row)>) -> Vec<Row> {
-    let unread = seen.at.is_none() && !seen.parts.is_empty();
+    let stale = seen.at.is_none() || seen.looking.is_some();
+    let unread = stale && !seen.parts.is_empty();
     let mut found = Vec::new();
     for status in statuses {
         let here = seen.found.iter().filter(|one| one.status == *status);
