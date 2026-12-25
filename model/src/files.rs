@@ -81,6 +81,19 @@ pub fn compared(names: &[&str]) -> Result<Changes, String> {
     Ok(changes)
 }
 
+fn sentence(name: &str, missing: usize, changed: usize) -> String {
+    match (missing, changed) {
+        (1, 0) => t("%s is missing 1 file", &[&name]),
+        (_, 0) => t("%s is missing %d files", &[&name, &missing]),
+        (0, 1) => t("%s has 1 changed file", &[&name]),
+        (0, _) => t("%s has %d changed files", &[&name, &changed]),
+        _ => t(
+            "%s has %d files missing or changed",
+            &[&name, &(missing + changed)],
+        ),
+    }
+}
+
 fn finding(package: &Package) -> Result<Option<Finding>, String> {
     let name = &package.name;
     let id = format!("{WORD}.{name}");
@@ -99,10 +112,7 @@ fn finding(package: &Package) -> Result<Option<Finding>, String> {
     if changes.none() {
         return Ok(None);
     }
-    let words = t(
-        "%s isn't as it was installed. Files missing: %d, changed: %d",
-        &[name, &changes.missing.len(), &changes.changed.len()],
-    );
+    let words = sentence(name, changes.missing.len(), changes.changed.len());
     let missing = changes.missing.iter().map(|path| t("Missing: %s", &[path]));
     let changed = changes.changed.iter().map(|path| t("Changed: %s", &[path]));
     let notes: Vec<String> = missing.chain(changed).take(SHOWN).collect();
