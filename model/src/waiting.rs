@@ -23,7 +23,7 @@ fn found() -> Finding {
         many => t("%d package updates are waiting", &[&many]),
     };
     let fix = match there(TOOL) {
-        true => "solanum-updates run installs them, with a restore point before",
+        true => "Updates in Settings installs them, and so does solanum-updates run",
         false => "sudo apt full-upgrade installs them",
     };
     GROUP.warn(WORD, &words).fix(&t(fix, &[]))
