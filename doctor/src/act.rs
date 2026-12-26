@@ -104,10 +104,9 @@ fn followed(mut started: Events, teller: &Teller) -> Done {
     match (ending.ok(), told) {
         (true, _) => Ok(()),
         (false, true) => Err(None),
-        (false, false) if ask::not_allowed(ending.code) => Err(Some(t(
-            "No administrator allowed it, so nothing changed",
-            &[],
-        ))),
+        (false, false) if ask::not_allowed(ending.code) => {
+            Err(Some(t("No password was given, so nothing changed", &[])))
+        }
         (false, false) => Err(Some(ask::why(&ending))),
     }
 }
@@ -181,10 +180,7 @@ fn chosen<'a>(found: &'a [Finding], id: &str) -> Result<&'a Finding, String> {
         .ok_or_else(|| t("There's nothing called %s to fix now", &[&id]))?;
     match finding.offer {
         Some(_) => Ok(finding),
-        None => Err(t(
-            "%s: the doctor has no fix of its own for that",
-            &[&finding.text],
-        )),
+        None => Err(t("%s: there's no fix for that here", &[&finding.text])),
     }
 }
 

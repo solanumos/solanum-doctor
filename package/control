@@ -10,6 +10,6 @@ Description: Checks the computer, and offers each safe fix on its own
  Looks at the desktop, its services and crashes, the restore points, the
  disk, the drives, the recovery key, the battery, the memory, the heat, the
  waiting updates and every installed file of Solanum's, and says PASS, WARN,
- FAIL or SKIP with what to do. Nothing is mended unasked. Each package can
+ FAIL or SKIP with what to do. Nothing is fixed unasked. Each package can
  add its own check, and a notice tells you when the disk is nearly full or a
  drive is failing.

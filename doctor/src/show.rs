@@ -21,12 +21,17 @@ fn quoted(id: &str) -> String {
 
 fn shown(finding: &Finding) {
     let under = print::under();
-    print::listed(finding.status, &finding.text);
+    if print::lit() && finding.wrong() {
+        println!();
+        print::stressed(finding.status, &finding.text);
+    } else {
+        print::listed(finding.status, &finding.text);
+    }
     for note in &finding.notes {
         print::aside(under, note);
     }
     if !finding.fix.is_empty() {
-        print::line(under, &t("Fix: %s", &[&finding.fix]));
+        print::aside(under, &t("Fix: %s", &[&finding.fix]));
     }
     if let Some(offer) = &finding.offer {
         let command = format!("solanum-doctor fix {}", quoted(&finding.id));

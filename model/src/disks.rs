@@ -11,6 +11,7 @@ pub const FULL: u64 = 85;
 const GROUP: Group = Group::Storage;
 const FAILED: u64 = 95;
 const PLACES: [&str; 2] = ["/", "/home"];
+const POINT: &str = "/@snapshots/";
 const MEGABYTE: u64 = 1_000_000;
 const GIGABYTE: u64 = 1000 * MEGABYTE;
 
@@ -19,6 +20,11 @@ pub struct Disk {
     pub place: &'static str,
     pub percent: u64,
     pub free: u64,
+    pub shut: bool,
+}
+
+fn point(place: &str) -> bool {
+    mounts::at(place).is_some_and(|mount| mount.root.starts_with(POINT))
 }
 
 fn measured(place: &'static str) -> Option<Disk> {
@@ -33,6 +39,7 @@ fn measured(place: &'static str) -> Option<Disk> {
         place,
         percent: (used * 100).div_ceil(room),
         free: disk.f_bavail * disk.f_frsize,
+        shut: disk.f_flag & libc::ST_RDONLY != 0 && !point(place),
     })
 }
 
@@ -84,6 +91,15 @@ pub fn look(_: &Visit) -> Vec<Finding> {
     let mut found = Vec::new();
     for disk in disks {
         let (id, words) = (disk.id(), disk.words());
+        if disk.shut {
+            let words = t(
+                "Nothing can be saved: %s has turned read-only",
+                &[&disk.place],
+            );
+            let fix = "Copy your files to another drive now, before you restart";
+            found.push(GROUP.fail(&id, &words).fix(&t(fix, &[])));
+            continue;
+        }
         let finding = match disk.percent {
             0..FULL => {
                 found.push(GROUP.pass(&id, &words));
@@ -96,7 +112,10 @@ pub fn look(_: &Visit) -> Vec<Finding> {
         let finding = finding.fix(&t(clear, &[]));
         found.push(match offered {
             true => finding,
-            false => finding.offers(&t("Free space", &[]), Does::Space),
+            false => finding.offers(
+                &t("Delete old restore points, logs and caches", &[]),
+                Does::Space,
+            ),
         });
         offered = true;
     }

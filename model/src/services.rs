@@ -58,9 +58,12 @@ fn finding(unit: &Unit, mine: bool) -> Finding {
         false => (WORD, "systemctl"),
     };
     let id = format!("{word}.{name}");
-    let found = GROUP
-        .fail(&id, &t("%s has failed", &[&name]))
-        .note(unit.get("Description"));
+    let about = unit.get("Description");
+    let (shown, note) = match about.is_empty() || about == name {
+        true => (name, ""),
+        false => (about, name),
+    };
+    let found = GROUP.fail(&id, &t("%s has failed", &[&shown])).note(note);
     if let Some(why) = left_alone(unit) {
         return found
             .note(&why)
@@ -70,7 +73,7 @@ fn finding(unit: &Unit, mine: bool) -> Finding {
         true => Does::RestartOwn(name.to_string()),
         false => Does::Restart(name.to_string()),
     };
-    let fix = "%s status %s says why it failed; restarting it often helps";
+    let fix = "Restarting it often helps; %s status %s says why it failed";
     found
         .fix(&t(fix, &[&ask, &name]))
         .offers(&t("Restart %s", &[&name]), does)

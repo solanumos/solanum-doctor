@@ -154,7 +154,7 @@ fn read(look: &Look, screen: &mut Screen) {
 }
 
 fn followed(screen: &mut Screen, batch: &Batch) -> io::Result<Ending> {
-    let title = t("Mending what the check found", &[]);
+    let title = t("Fixing what the check found", &[]);
     match batch {
         Batch::Root(verb, args) => screen.follow_root(&title, act::root(verb, args)),
         Batch::Mine(ids) => {
@@ -171,7 +171,7 @@ fn mend(look: &Look, screen: &mut Screen, chosen: &[Finding]) {
     for batch in act::batches(&all) {
         match followed(screen, &batch) {
             Ok(ending) if ask::not_allowed(ending.code) => {
-                let words = "No administrator allowed it, so nothing changed";
+                let words = "No password was given, so nothing changed";
                 screen.notice(&t(words, &[]));
                 break;
             }
@@ -195,8 +195,18 @@ fn open(look: &Look, screen: &mut Screen, finding: &Finding) {
     }
 }
 
-fn none(screen: &mut Screen) {
-    let words = "Nothing here has a fix the doctor can do by itself";
+fn none(look: &Look, screen: &mut Screen) {
+    let seen = look.seen();
+    let words = if seen.found.is_empty() {
+        "Looking at the computer"
+    } else if seen.found.iter().any(Finding::wrong) {
+        "None of these can be fixed from here. Open one to read what helps"
+    } else if seen.at.is_none() && !seen.parts.is_empty() {
+        "Nothing found so far needs fixing"
+    } else {
+        "Nothing needs fixing"
+    };
+    drop(seen);
     screen.notice(&t(words, &[]));
 }
 
@@ -206,7 +216,7 @@ fn one(look: &Look, screen: &mut Screen) {
         return open(look, screen, finding);
     }
     if offers.is_empty() {
-        return none(screen);
+        return none(look, screen);
     }
     let labels: Vec<String> = offers
         .iter()
@@ -226,7 +236,7 @@ fn one(look: &Look, screen: &mut Screen) {
 fn all(look: &Look, screen: &mut Screen) {
     let offers = look.offers();
     if offers.is_empty() {
-        return none(screen);
+        return none(look, screen);
     }
     let words = offers.iter().filter_map(|finding| finding.offer.as_ref());
     let lines: Vec<&str> = words.map(|offer| offer.words.as_str()).collect();
@@ -236,7 +246,7 @@ fn all(look: &Look, screen: &mut Screen) {
     }
 }
 
-fn root(look: &Look, seen: &Seen) -> Option<Row> {
+fn root(look: &Look, seen: &Seen) -> Option<(Status, Row)> {
     if seen.parts.is_empty() {
         return None;
     }
@@ -262,7 +272,7 @@ fn root(look: &Look, seen: &Seen) -> Option<Row> {
     let look = look.clone();
     let row = Row::button(&label, &press).help(&t(help, &[]));
     let row = row.status(Some(status));
-    Some(row.on_change(move |_, screen| read(&look, screen)))
+    Some((status, row.on_change(move |_, screen| read(&look, screen))))
 }
 
 fn row(look: &Look, finding: &Finding) -> Row {
@@ -279,20 +289,28 @@ fn row(look: &Look, finding: &Finding) -> Row {
         .status(Some(finding.status))
 }
 
-fn section(look: &Look, seen: &Seen, statuses: &[Status], more: Option<Row>) -> Vec<Row> {
+fn section(look: &Look, seen: &Seen, statuses: &[Status], root: Option<(Status, Row)>) -> Vec<Row> {
+    let stale = seen.at.is_none() || seen.looking.is_some();
+    let unread = stale && !seen.parts.is_empty();
     let mut found = Vec::new();
     for status in statuses {
-        found.extend(seen.found.iter().filter(|one| one.status == *status));
+        let here = seen.found.iter().filter(|one| one.status == *status);
+        found.extend(here.filter(|one| !(unread && one.unread)));
     }
-    let head = match found.is_empty() {
-        true => t("As an administrator", &[]),
-        false => Counts::of(found.iter().copied()).words(),
-    };
+    let mut counts = Counts::of(found.iter().copied());
+    match root {
+        Some((Status::Pass, _)) => counts.pass += 1,
+        Some(_) => counts.skip += 1,
+        None => {}
+    }
     let rows = found.into_iter().map(|finding| row(look, finding));
-    let rows: Vec<Row> = more.into_iter().chain(rows).collect();
+    let root = root.map(|(_, row)| row);
+    let rows: Vec<Row> = root.into_iter().chain(rows).collect();
     match rows.is_empty() {
         true => rows,
-        false => std::iter::once(Row::heading(&head)).chain(rows).collect(),
+        false => std::iter::once(Row::heading(&counts.words()))
+            .chain(rows)
+            .collect(),
     }
 }
 
@@ -332,7 +350,7 @@ pub fn show() -> ExitCode {
     let (filled, stated, first) = (look.clone(), look.clone(), look.clone());
     let (every, again) = (look.clone(), look);
     let about = "The desktop, the storage, the network, the hardware and the packages";
-    let page = Page::new(&t("Check", &[]))
+    let page = Page::new(&t("System check", &[]))
         .about(&t(about, &[]))
         .state(move || state(&stated))
         .fill(move || rows(&filled))

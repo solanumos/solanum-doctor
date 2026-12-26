@@ -44,6 +44,7 @@ pub struct Finding {
     pub notes: Vec<String>,
     pub fix: String,
     pub offer: Option<Offer>,
+    pub unread: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -116,6 +117,7 @@ impl Group {
             notes: Vec::new(),
             fix: String::new(),
             offer: None,
+            unread: false,
         }
     }
 
@@ -163,6 +165,11 @@ impl Finding {
     pub fn offers(mut self, words: &str, does: Does) -> Finding {
         let words = tidy(words);
         self.offer = Some(Offer { words, does });
+        self
+    }
+
+    pub fn unread(mut self) -> Finding {
+        self.unread = true;
         self
     }
 

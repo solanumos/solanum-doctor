@@ -10,7 +10,7 @@ use crate::finding::{Does, Finding, Group, status};
 use crate::outside::{ran, runs, why};
 
 const FOLDER: &str = "/usr/lib/solanum/doctor.d";
-const LOOKING: u64 = 10;
+const LOOKING: u64 = 20;
 const MENDING: u64 = 60;
 const MOST: usize = 64 << 10;
 const LINES: usize = 50;
@@ -122,6 +122,15 @@ impl Brought {
             .fix(&t(fix, &[&self.path.display(), &self.name]))
     }
 
+    fn late(&self) -> Finding {
+        Group::Packages
+            .warn(
+                &self.name,
+                &t("The check solanum-%s brings took too long", &[&self.name]),
+            )
+            .fix(&t("Check again when the computer has less to do", &[]))
+    }
+
     pub fn look(&self) -> Vec<Finding> {
         if !runs(&self.path) {
             return vec![self.broken(&t("it isn't a program", &[]))];
@@ -151,7 +160,10 @@ impl Brought {
         if lines.next().is_some() {
             problem.get_or_insert_with(|| t("it prints more than %d lines", &[&LINES]));
         }
-        found.extend(problem.map(|why| self.broken(&why)));
+        found.extend(match output.timed_out {
+            true => Some(self.late()),
+            false => problem.map(|why| self.broken(&why)),
+        });
         found
     }
 

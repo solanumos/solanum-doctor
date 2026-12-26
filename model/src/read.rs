@@ -68,7 +68,10 @@ impl Read {
     pub fn has(&self, part: &str) -> bool {
         match part {
             DRIVES => self.drives.is_some(),
-            KEY => self.key.is_some(),
+            KEY => self
+                .key
+                .as_ref()
+                .is_some_and(|key| *key != Ok(Key::Missing)),
             _ => self.kernel.is_some(),
         }
     }
